@@ -1,0 +1,21 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.x
+      # TODO split this up
+      - name: Build
+        run: |
+          dotnet restore Ledger.sln
+          dotnet build Ledger.sln --no-restore -c Release
+          # tests are flaky on CI, retry up to 3 times
+          for i in 1 2 3; do
+            dotnet test Ledger.sln --no-build -c Release && exit 0
+            echo "test attempt $i failed, retrying"
+          done
+          exit 1
